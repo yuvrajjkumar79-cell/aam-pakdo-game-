@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aam Pakdo</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🥭</text></svg>">
 <meta name="claude:search" content="A small arcade game where a basket catches falling mangoes and dodges stones in a drawn orchard. The home screen offers Play, Instructions, Settings and Sound, with three difficulty levels and seven languages. Playable by touch, mouse or arrow keys.">
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
 <style>
 :root{--bg:#f3f8e9;--ink:#173b2f;--card:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f241d;--ink:#eaf5df;--card:#1b3a30;color-scheme:dark}}
@@ -32,6 +33,13 @@ header button{padding:4px 12px}
 <header><button id="home" aria-label="Home">🏠</button><span id="score"></span><span id="lives"></span><span id="best"></span></header>
 <main><canvas id="c"></canvas><div id="panel"><div id="card"></div></div></main>
 <script>
+  bridge.initialize()
+  .then(() => {
+    bridge.platform.sendMessage('game_ready');
+  })
+  .catch((error) => {
+    console.error('Playgama Bridge init error:', error);
+  });
 const K='play how set snd back ctl ctext diff easy normal hard lang vol mute unmute score best over again htext'.split(' ');
 const L={
 English:['Play','Instructions','Settings','Sound','Back','Controls','Phone: slide your finger on the game.\nComputer: move the mouse, or hold ← → keys.','Difficulty','Easy','Normal','Difficult','Language','Volume','Mute','Unmute','Score','Best','Game over','Play again','🥭 Catch mangoes: 1 point\n⭐ Catch stars: 5 points\n🪨 Avoid stones: each takes 1 life\n❤️ You have 3 lives\nSpeed rises as you score.'],
