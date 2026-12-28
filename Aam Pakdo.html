@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aam Pakdo</title>
+<meta name="claude:search" content="A small arcade game where a basket catches falling mangoes and dodges stones in a drawn orchard. The home screen offers Play, Instructions, Settings and Sound, with three difficulty levels and seven languages. Playable by touch, mouse or arrow keys.">
+<style>
+:root{--bg:#f3f8e9;--ink:#173b2f;--card:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f241d;--ink:#eaf5df;--card:#1b3a30;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f241d;--ink:#eaf5df;--card:#1b3a30;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+header{width:min(100%,420px);display:flex;justify-content:space-between;align-items:center;padding:8px 12px;box-sizing:border-box;font-weight:700}
+main{position:relative;flex:1;min-height:0;width:min(100%,420px)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#panel{position:absolute;inset:0;overflow:auto;display:flex;padding:16px}
+#panel[hidden]{display:none}
+#card{margin:auto;width:100%;max-width:300px;background:var(--card);border-radius:22px;padding:20px;text-align:center;box-shadow:0 8px 0 #0003}
+h1{margin:0 0 6px;font-size:2.2rem}h2{margin:0 0 10px}
+p{white-space:pre-line;text-align:left;line-height:1.55}
+button,select{font:700 1rem system-ui,sans-serif;border-radius:999px;cursor:pointer}
+button{border:0;padding:12px;background:#ffb000;color:#2b1b00;box-shadow:0 4px 0 #b36b00}
+#card button{display:block;width:100%;margin-top:14px}
+#card .row{display:flex;gap:8px}.row button{opacity:.55}.row button.sel{opacity:1;outline:3px solid var(--ink)}
+select{width:100%;padding:10px;background:var(--card);color:var(--ink);border:2px solid #ffb000}
+input{width:100%;accent-color:#ffb000}
+header button{padding:4px 12px}
+</style>
+</head>
+<body>
+<header><button id="home" aria-label="Home">🏠</button><span id="score"></span><span id="lives"></span><span id="best"></span></header>
+<main><canvas id="c"></canvas><div id="panel"><div id="card"></div></div></main>
+<script>
+const K='play how set snd back ctl ctext diff easy normal hard lang vol mute unmute score best over again htext'.split(' ');
+const L={
+English:['Play','Instructions','Settings','Sound','Back','Controls','Phone: slide your finger on the game.\nComputer: move the mouse, or hold ← → keys.','Difficulty','Easy','Normal','Difficult','Language','Volume','Mute','Unmute','Score','Best','Game over','Play again','🥭 Catch mangoes: 1 point\n⭐ Catch stars: 5 points\n🪨 Avoid stones: each takes 1 life\n❤️ You have 3 lives\nSpeed rises as you score.'],
+'हिन्दी':['खेलें','निर्देश','सेटिंग्स','आवाज़','वापस','कंट्रोल','फ़ोन: खेल पर उंगली सरकाएँ।\nकंप्यूटर: माउस हिलाएँ या ← → दबाए रखें।','कठिनाई','आसान','सामान्य','कठिन','भाषा','वॉल्यूम','आवाज़ बंद करें','आवाज़ चालू करें','स्कोर','बेस्ट','खेल खत्म','फिर खेलें','🥭 आम पकड़ें: 1 अंक\n⭐ सितारा पकड़ें: 5 अंक\n🪨 पत्थर से बचें: 1 जान जाती है\n❤️ आपके पास 3 जान हैं\nस्कोर के साथ रफ़्तार बढ़ती है।'],
+'বাংলা':['খেলুন','নির্দেশ','সেটিংস','শব্দ','ফিরুন','কন্ট্রোল','ফোন: খেলার উপর আঙুল সরান।\nকম্পিউটার: মাউস নাড়ান বা ← → চেপে রাখুন।','কঠিনতা','সহজ','সাধারণ','কঠিন','ভাষা','ভলিউম','শব্দ বন্ধ','শব্দ চালু','স্কোর','সেরা','খেলা শেষ','আবার খেলুন','🥭 আম ধরুন: ১ পয়েন্ট\n⭐ তারা ধরুন: ৫ পয়েন্ট\n🪨 পাথর এড়ান: ১টি প্রাণ যায়\n❤️ আপনার ৩টি প্রাণ\nস্কোরের সাথে গতি বাড়ে।'],
+'मराठी':['खेळा','सूचना','सेटिंग्ज','आवाज','मागे','कंट्रोल्स','फोन: खेळावर बोट सरकवा.\nकॉम्प्युटर: माउस हलवा किंवा ← → दाबून ठेवा.','काठिण्य','सोपे','साधारण','कठीण','भाषा','व्हॉल्यूम','आवाज बंद','आवाज चालू','स्कोर','सर्वोत्तम','खेळ संपला','पुन्हा खेळा','🥭 आंबे पकडा: 1 गुण\n⭐ तारे पकडा: 5 गुण\n🪨 दगड टाळा: 1 जीव जातो\n❤️ तुमच्याकडे 3 जीव\nस्कोरसोबत वेग वाढतो.'],
+'ગુજરાતી':['રમો','સૂચના','સેટિંગ્સ','અવાજ','પાછા','કંટ્રોલ્સ','ફોન: રમત પર આંગળી સરકાવો.\nકમ્પ્યુટર: માઉસ ખસેડો અથવા ← → દબાવી રાખો.','મુશ્કેલી','સહેલું','સામાન્ય','અઘરું','ભાષા','વોલ્યુમ','અવાજ બંધ','અવાજ ચાલુ','સ્કોર','શ્રેષ્ઠ','રમત પૂરી','ફરી રમો','🥭 કેરી પકડો: 1 પોઇન્ટ\n⭐ તારો પકડો: 5 પોઇન્ટ\n🪨 પથ્થરથી બચો: 1 જીવ જાય\n❤️ તમારી પાસે 3 જીવ\nસ્કોર સાથે ઝડપ વધે છે.'],
+'தமிழ்':['விளையாடு','வழிமுறை','அமைப்புகள்','ஒலி','பின்','கட்டுப்பாடு','போன்: விளையாட்டில் விரலை நகர்த்தவும்.\nகணினி: மவுஸை நகர்த்தவும் அல்லது ← → அழுத்தவும்.','கடினம்','எளிது','சாதாரணம்','கடினம்','மொழி','ஒலி அளவு','ஒலியை நிறுத்து','ஒலியை இயக்கு','புள்ளி','சிறந்தது','ஆட்டம் முடிந்தது','மீண்டும் விளையாடு','🥭 மாம்பழம்: 1 புள்ளி\n⭐ நட்சத்திரம்: 5 புள்ளிகள்\n🪨 கல்லைத் தவிர்: 1 உயிர் போகும்\n❤️ 3 உயிர்கள்\nபுள்ளிகளுடன் வேகம் கூடும்.'],
+'తెలుగు':['ఆడండి','సూచనలు','సెట్టింగ్స్','శబ్దం','వెనుకకు','నియంత్రణలు','ఫోన్: ఆటపై వేలు జరపండి.\nకంప్యూటర్: మౌస్ కదపండి లేదా ← → నొక్కి ఉంచండి.','కష్టం స్థాయి','సులభం','సాధారణం','కష్టం','భాష','వాల్యూమ్','శబ్దం ఆపు','శబ్దం పెట్టు','స్కోర్','ఉత్తమం','ఆట ముగిసింది','మళ్ళీ ఆడండి','🥭 మామిడి: 1 పాయింట్\n⭐ నక్షత్రం: 5 పాయింట్లు\n🪨 రాళ్లను తప్పించండి: 1 ప్రాణం పోతుంది\n❤️ 3 ప్రాణాలు\nస్కోర్‌తో వేగం పెరుగుతుంది.']};
+const $=id=>document.getElementById(id),c=$('c'),x=c.getContext('2d');
+let S={lang:'English',diff:1,vol:60,mute:false,best:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('aam2'))||{})}catch(e){}
+if(!L[S.lang])S.lang='English';
+const save=()=>{try{localStorage.setItem('aam2',JSON.stringify(S))}catch(e){}};
+const t=k=>L[S.lang][K.indexOf(k)];
+let W,H,px,items=[],bits=[],score=0,lives=3,on=false,last=0,wait=0,keys={},ac;
+function beep(f,d=.12,type='triangle'){
+if(S.mute||!S.vol)return;
+try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+g.gain.setValueAtTime(S.vol/250,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function hud(){$('score').textContent=t('score')+' '+score;$('lives').textContent='❤️'.repeat(Math.max(0,lives));$('best').textContent=t('best')+' '+S.best}
+const B=(id,k,extra='')=>`<button id="${id}" ${extra}>${t(k)}</button>`;
+function show(page){
+const card=$('card');let h='';
+if(page==='home')h='<h1>Aam Pakdo</h1><div style="font-size:3rem">🥭🧺</div>'+B('play','play')+B('how','how')+B('set','set')+B('snd','snd');
+if(page==='how')h=`<h2>${t('how')}</h2><p>${t('htext')}</p>`;
+if(page==='set')h=`<h2>${t('set')}</h2><b>${t('ctl')}</b><p>${t('ctext')}</p><b>${t('diff')}</b><div class="row">${['easy','normal','hard'].map((k,i)=>B('d'+i,k,i===S.diff?'class="sel"':'')).join('')}</div><p><b>${t('lang')}</b></p><select id="lang" aria-label="${t('lang')}">${Object.keys(L).map(n=>`<option${n===S.lang?' selected':''}>${n}</option>`).join('')}</select>`;
+if(page==='snd')h=`<h2>${t('snd')}</h2><p>${t('vol')}: <b id="v">${S.mute?0:S.vol}</b>%</p><input id="vol" type="range" min="0" max="100" value="${S.mute?0:S.vol}" aria-label="${t('vol')}">`+B('mute',S.mute?'unmute':'mute');
+if(page==='over')h=`<h2>${t('over')}</h2><div style="font-size:2.6rem">🥭 ${score}</div>`+B('play','again')+B('back','back');
+if(['how','set','snd'].includes(page))h+=B('back','back');
+card.innerHTML=h;$('panel').hidden=false;hud();
+const tap=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{beep(520,.08);f()}};
+tap('play',start);['how','set','snd'].forEach(p=>tap(p,()=>show(p)));tap('back',()=>show('home'));
+[0,1,2].forEach(i=>tap('d'+i,()=>{S.diff=i;save();show('set')}));
+if($('lang'))$('lang').onchange=e=>{S.lang=e.target.value;save();show('set')};
+if($('vol')){$('vol').oninput=e=>{S.vol=+e.target.value;S.mute=!S.vol;$('v').textContent=S.vol;$('mute').textContent=t(S.mute?'unmute':'mute');save()};$('vol').onchange=()=>beep(660);
+tap('mute',()=>{S.mute=!S.mute;if(!S.mute&&!S.vol)S.vol=60;save();show('snd')})}
+}
+function oval(a,b,rx,ry,col,r=0){x.fillStyle=col;x.beginPath();x.ellipse(a,b,rx,ry,r,0,7);x.fill()}
+function draw(){
+const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#59b9e8');g.addColorStop(1,'#ffe3a3');x.fillStyle=g;x.fillRect(0,0,W,H);
+oval(W-60,110,34,34,'#fff3b0');
+const n=performance.now()/60;
+for(let i=0;i<3;i++){const a=(n*(.3+i*.1)+i*170)%(W+140)-70,b=110+i*70;oval(a,b,38,15,'#fffc');oval(a+16,b-9,22,16,'#fffc')}
+oval(W*.2,H,W*.65,120,'#7cc46a');oval(W*.85,H+10,W*.6,100,'#55a453');
+for(let i=0;i<=8;i++){oval(i*W/8,0,42,30+(i%2)*18,'#2f7d4f');oval(i*W/8+18,4,26,22,'#3f9a5c')}
+x.fillStyle='#3d7a35';x.fillRect(0,H-22,W,22);
+for(const o of items){
+if(o.k===0){oval(o.x,o.y,15,20,'#ffb000',.6);oval(o.x-5,o.y-6,4,8,'#ffe27a',.6);oval(o.x+12,o.y-19,10,4,'#2f7d4f',-.5)}
+else if(o.k===1){oval(o.x,o.y,19,15,'#6b6f76');oval(o.x-5,o.y-5,7,4,'#a3a8b0')}
+else{x.font='34px serif';x.fillText('⭐',o.x,o.y)}}
+const y=H-70;
+x.strokeStyle='#7a431c';x.lineWidth=5;x.beginPath();x.arc(px,y,30,Math.PI,0);x.stroke();
+x.fillStyle='#b8702f';x.beginPath();x.moveTo(px-38,y);x.lineTo(px+38,y);x.lineTo(px+27,y+40);x.lineTo(px-27,y+40);x.fill();
+x.lineWidth=2;for(let i=1;i<4;i++){x.beginPath();x.moveTo(px-36+i*3,y+i*10);x.lineTo(px+36-i*3,y+i*10);x.stroke()}
+oval(px,y,40,5,'#d99250');
+for(const p of bits)oval(p.x,p.y,4,4,p.c)
+}
+function loop(now){
+const dt=Math.min((now-last)/1000,.05);last=now;
+if(on){
+px+=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*430*dt;px=Math.max(40,Math.min(W-40,px));
+const speed=[130,180,250][S.diff]+score*[4,7,9][S.diff];
+wait-=dt;
+if(wait<=0){const r=Math.random();items.push({k:r<[.16,.26,.38][S.diff]?1:r>.95?2:0,x:24+Math.random()*(W-48),y:40});wait=Math.max(.32,[1.1,.9,.7][S.diff]-score*.01)}
+items=items.filter(o=>{const before=o.y;o.y+=speed*dt;
+if(before<H-60&&o.y>=H-88&&Math.abs(o.x-px)<44){
+if(o.k===1){lives--;beep(110,.3,'sawtooth')}else{score+=o.k?5:1;beep(o.k?990:700)}
+for(let i=0;i<10;i++)bits.push({x:o.x,y:o.y,vx:Math.random()*200-100,vy:-Math.random()*180,life:.6,c:o.k===1?'#6b6f76':'#ffd23f'});
+hud();return false}
+return o.y<H-20});
+if(lives<=0){on=false;if(score>S.best){S.best=score;save()}show('over')}}
+bits=bits.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;return (p.life-=dt)>0});
+draw();requestAnimationFrame(loop)
+}
+function start(){score=0;lives=3;items=[];bits=[];wait=0;keys={};px=W/2;on=true;$('panel').hidden=true;hud()}
+function size(){const d=devicePixelRatio||1,r=c.getBoundingClientRect();W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);x.textAlign='center';x.textBaseline='middle';px=px??W/2}
+const move=e=>{if(on)px=e.clientX-c.getBoundingClientRect().left};
+c.addEventListener('pointerdown',move);c.addEventListener('pointermove',move);
+addEventListener('keydown',e=>{if(on&&e.key.startsWith('Arrow')){keys[e.key]=true;e.preventDefault()}});
+addEventListener('keyup',e=>keys[e.key]=false);
+addEventListener('resize',size);
+$('home').onclick=()=>{on=false;items=[];score=0;lives=3;show('home')};
+size();show('home');requestAnimationFrame(loop);
+</script>
+</body>
+</html>
