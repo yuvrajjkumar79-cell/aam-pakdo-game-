@@ -112,7 +112,7 @@ if(o.k===1){lives--;beep(110,.3,'sawtooth')}else{score+=o.k?5:1;beep(o.k?990:700
 for(let i=0;i<10;i++)bits.push({x:o.x,y:o.y,vx:Math.random()*200-100,vy:-Math.random()*180,life:.6,c:o.k===1?'#6b6f76':'#ffd23f'});
 hud();return false}
 return o.y<H-20});
-if(lives<=0){on=false;if(score>S.best){S.best=score;save()}show('over')}}
+if(lives<=0){on=false;if(score>S.best){S.best=score;save()}show('over');try{bridge.advertisement.showInterstitial()}catch(e){}}
 bits=bits.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;return (p.life-=dt)>0});
 draw();requestAnimationFrame(loop)
 }
